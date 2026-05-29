@@ -30,6 +30,26 @@ public class PrestamoControlador {
         }
     }
 
+    @PutMapping("/solicitar-devolucion/{prestamoId}")
+    public ResponseEntity<?> solicitarDevolucion(@PathVariable Long prestamoId) {
+        try {
+            Prestamo prestamo = prestamoServicio.solicitarDevolucion(prestamoId);
+            return ResponseEntity.ok(prestamo);
+        } catch (RuntimeException e) {
+            return ResponseEntity.badRequest().body(Map.of("mensaje", e.getMessage()));
+        }
+    }
+
+    @PutMapping("/devolver/{prestamoId}")
+    public ResponseEntity<?> devolverLibro(@PathVariable Long prestamoId) {
+        try {
+            Prestamo prestamo = prestamoServicio.devolverLibro(prestamoId);
+            return ResponseEntity.ok(prestamo);
+        } catch (RuntimeException e) {
+            return ResponseEntity.badRequest().body(Map.of("mensaje", e.getMessage()));
+        }
+    }
+
     @GetMapping
     public ResponseEntity<?> listarPrestamos() {
         return ResponseEntity.ok(prestamoServicio.listarPrestamos());
@@ -52,15 +72,5 @@ public class PrestamoControlador {
     @GetMapping("/estado/{estado}")
     public ResponseEntity<?> listarPorEstado(@PathVariable String estado) {
         return ResponseEntity.ok(prestamoServicio.listarPorEstado(estado));
-    }
-
-    @PutMapping("/devolver/{prestamoId}")
-    public ResponseEntity<?> devolverLibro(@PathVariable Long prestamoId) {
-        try {
-            Prestamo prestamo = prestamoServicio.devolverLibro(prestamoId);
-            return ResponseEntity.ok(prestamo);
-        } catch (RuntimeException e) {
-            return ResponseEntity.badRequest().body(Map.of("mensaje", e.getMessage()));
-        }
     }
 }

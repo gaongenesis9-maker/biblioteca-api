@@ -64,16 +64,18 @@ public class PrestamoServicio {
         return prestamoRepositorio.save(prestamo);
     }
 
-    public List<Prestamo> listarPrestamos() {
-        return prestamoRepositorio.findAll();
-    }
+    public Prestamo solicitarDevolucion(Long prestamoId) {
 
-    public List<Prestamo> listarPrestamosPorEstudiante(Long usuarioId) {
-        return prestamoRepositorio.findByUsuarioId(usuarioId);
-    }
+        Prestamo prestamo = prestamoRepositorio.findById(prestamoId)
+                .orElseThrow(() -> new RuntimeException("El préstamo no existe"));
 
-    public List<Prestamo> listarPorEstado(String estado) {
-        return prestamoRepositorio.findByEstado(estado.toUpperCase());
+        if (!"ACTIVO".equalsIgnoreCase(prestamo.getEstado())) {
+            throw new RuntimeException("Solo se puede solicitar devolución de préstamos activos");
+        }
+
+        prestamo.setEstado("SOLICITUD_DEVOLUCION");
+
+        return prestamoRepositorio.save(prestamo);
     }
 
     public Prestamo devolverLibro(Long prestamoId) {
@@ -92,6 +94,18 @@ public class PrestamoServicio {
         libroRepositorio.save(libro);
 
         return prestamoRepositorio.save(prestamo);
+    }
+
+    public List<Prestamo> listarPrestamos() {
+        return prestamoRepositorio.findAll();
+    }
+
+    public List<Prestamo> listarPrestamosPorEstudiante(Long usuarioId) {
+        return prestamoRepositorio.findByUsuarioId(usuarioId);
+    }
+
+    public List<Prestamo> listarPorEstado(String estado) {
+        return prestamoRepositorio.findByEstado(estado.toUpperCase());
     }
 
     public Prestamo buscarPorId(Long id) {
