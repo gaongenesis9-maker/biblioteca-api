@@ -30,22 +30,25 @@ public class JwtFiltro extends OncePerRequestFilter {
 
         String authHeader = request.getHeader("Authorization");
         String token = null;
-        String username = null;
+        String email = null;
+        String rol = null;
 
         if (authHeader != null && authHeader.startsWith("Bearer ")) {
             token = authHeader.substring(7);
 
             if (jwtUtil.validarToken(token)) {
-                username = jwtUtil.extraerUsername(token);
+                email = jwtUtil.extraerUsername(token);
+                rol = jwtUtil.extraerRol(token);
             }
         }
 
-        if (username != null && SecurityContextHolder.getContext().getAuthentication() == null) {
+        if (email != null && rol != null && SecurityContextHolder.getContext().getAuthentication() == null) {
+
             UsernamePasswordAuthenticationToken authToken =
                     new UsernamePasswordAuthenticationToken(
-                            username,
+                            email,
                             null,
-                            List.of(new SimpleGrantedAuthority("ROLE_USER"))
+                            List.of(new SimpleGrantedAuthority("ROLE_" + rol))
                     );
 
             authToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));

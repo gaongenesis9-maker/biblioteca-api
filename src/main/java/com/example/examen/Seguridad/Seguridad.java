@@ -27,19 +27,64 @@ public class Seguridad {
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         http
-            .csrf(AbstractHttpConfigurer::disable)
-            .cors(Customizer.withDefaults())
-            .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-            .formLogin(AbstractHttpConfigurer::disable)
-            .httpBasic(AbstractHttpConfigurer::disable)
-            .authorizeHttpRequests(auth -> auth
-                .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
-                .requestMatchers("/api/auth/**").permitAll()
-                .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").permitAll()
-                .requestMatchers("/error").permitAll()
-                .anyRequest().authenticated()
-            )
-            .addFilterBefore(jwtFiltro, UsernamePasswordAuthenticationFilter.class);
+                .csrf(AbstractHttpConfigurer::disable)
+                .cors(Customizer.withDefaults())
+                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .formLogin(AbstractHttpConfigurer::disable)
+                .httpBasic(AbstractHttpConfigurer::disable)
+
+                .authorizeHttpRequests(auth -> auth
+
+                        // Permite peticiones OPTIONS de Angular
+                        .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+
+                        // Swagger libre
+                        .requestMatchers(
+                                "/swagger-ui/**",
+                                "/swagger-ui.html",
+                                "/v3/api-docs/**",
+                                "/error"
+                        ).permitAll()
+
+                        // Auth público
+                        .requestMatchers("/api/auth/registro").permitAll()
+                        .requestMatchers("/api/auth/login").permitAll()
+
+                        // Para tu prueba: admin creado desde Swagger
+                        .requestMatchers("/api/auth/registro-admin").permitAll()
+
+                        // Usuarios: solo ADMIN
+                        .requestMatchers(HttpMethod.GET, "/api/auth/usuarios/**").hasRole("ADMIN")
+
+                        // Libros:
+                        // Estudiante y admin pueden ver, buscar y filtrar libros
+                        .requestMatchers(HttpMethod.GET, "/api/libros/**").hasAnyRole("ADMIN", "ESTUDIANTE")
+
+                        // Solo ADMIN puede registrar, editar y eliminar libros
+                        .requestMatchers(HttpMethod.POST, "/api/libros/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.PUT, "/api/libros/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.DELETE, "/api/libros/**").hasRole("ADMIN")
+
+                        // Préstamos:
+                        // Solo ESTUDIANTE puede solicitar/prestar un libro
+                        .requestMatchers(HttpMethod.POST, "/api/prestamos/prestar").hasRole("ESTUDIANTE")
+
+                        // Estudiante puede ver sus préstamos, admin también puede revisar
+                        .requestMatchers(HttpMethod.GET, "/api/prestamos/estudiante/**").hasAnyRole("ADMIN", "ESTUDIANTE")
+
+                        // Solo ADMIN puede ver todos los préstamos y buscar por estado/id
+                        .requestMatchers(HttpMethod.GET, "/api/prestamos").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.GET, "/api/prestamos/{id}").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.GET, "/api/prestamos/estado/**").hasRole("ADMIN")
+
+                        // Solo ADMIN puede marcar devolución
+                        .requestMatchers(HttpMethod.PUT, "/api/prestamos/devolver/**").hasRole("ADMIN")
+
+                        // Todo lo demás necesita login
+                        .anyRequest().authenticated()
+                )
+
+                .addFilterBefore(jwtFiltro, UsernamePasswordAuthenticationFilter.class);
 
         return http.build();
     }
@@ -47,6 +92,7 @@ public class Seguridad {
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration config = new CorsConfiguration();
+
         config.setAllowedOriginPatterns(List.of("*"));
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"));
         config.setAllowedHeaders(List.of("*"));
@@ -55,6 +101,7 @@ public class Seguridad {
 
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", config);
+
         return source;
     }
 }
