@@ -35,10 +35,8 @@ public class Seguridad {
 
                 .authorizeHttpRequests(auth -> auth
 
-                        // Permite peticiones OPTIONS de Angular
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
 
-                        // Swagger libre
                         .requestMatchers(
                                 "/swagger-ui/**",
                                 "/swagger-ui.html",
@@ -46,45 +44,30 @@ public class Seguridad {
                                 "/error"
                         ).permitAll()
 
-                        // Auth público
                         .requestMatchers("/api/auth/registro").permitAll()
                         .requestMatchers("/api/auth/login").permitAll()
-
-                        // Admin creado desde Swagger
                         .requestMatchers("/api/auth/registro-admin").permitAll()
 
-                        // Usuarios: solo ADMIN
-                        .requestMatchers(HttpMethod.GET, "/api/auth/usuarios/**").hasRole("ADMIN")
+                        // IMPORTANTE: listar libros libre para que admin y estudiante carguen sin fallar
+                        .requestMatchers(HttpMethod.GET, "/api/libros/**").permitAll()
 
-                        // Libros:
-                        // ADMIN y ESTUDIANTE pueden ver libros, buscar y filtrar
-                        .requestMatchers(HttpMethod.GET, "/api/libros/**").hasAnyRole("ADMIN", "ESTUDIANTE")
-
-                        // Solo ADMIN puede registrar, editar y eliminar libros
+                        // Solo ADMIN modifica libros
                         .requestMatchers(HttpMethod.POST, "/api/libros/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.PUT, "/api/libros/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.DELETE, "/api/libros/**").hasRole("ADMIN")
 
-                        // Préstamos:
-                        // Solo ESTUDIANTE puede solicitar/prestar un libro
+                        // Usuarios solo admin
+                        .requestMatchers(HttpMethod.GET, "/api/auth/usuarios/**").hasRole("ADMIN")
+
+                        // Préstamos
                         .requestMatchers(HttpMethod.POST, "/api/prestamos/prestar").hasRole("ESTUDIANTE")
-
-                        // Solo ESTUDIANTE puede solicitar devolución
                         .requestMatchers(HttpMethod.PUT, "/api/prestamos/solicitar-devolucion/**").hasRole("ESTUDIANTE")
-
-                        // ESTUDIANTE puede ver sus préstamos y ADMIN también puede revisar
                         .requestMatchers(HttpMethod.GET, "/api/prestamos/estudiante/**").hasAnyRole("ADMIN", "ESTUDIANTE")
 
-                        // Solo ADMIN puede ver todos los préstamos
-                        .requestMatchers(HttpMethod.GET, "/api/prestamos").hasRole("ADMIN")
-
-                        // Solo ADMIN puede ver préstamos por ID o estado
+                        // Para que admin pueda ver préstamos
                         .requestMatchers(HttpMethod.GET, "/api/prestamos/**").hasRole("ADMIN")
-
-                        // Solo ADMIN puede aceptar devolución
                         .requestMatchers(HttpMethod.PUT, "/api/prestamos/devolver/**").hasRole("ADMIN")
 
-                        // Todo lo demás necesita estar autenticado
                         .anyRequest().authenticated()
                 )
 
